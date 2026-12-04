@@ -2,7 +2,7 @@
 
 Набор автотестов в **Postman** для проверки REST API интерактивной песочницы мифологии Древней Греции (*Mythos Sandbox API* от Артёма Русова). Проект демонстрирует построение E2E-сценариев, работу с переменными, Data-Driven тестирование (CSV) и проверку негативных кейсов.
 
-* **Документация (Swagger UI):** [qasandbox.org](https://qasandbox.org)
+* **Документация (Swagger UI):** [qasandbox.org](https://api.qasandbox.org/swagger/#/)
 * **Публичный воркспейс в Postman:** [Открыть проект в Postman](https://www.postman.com/api-anast/workspace/progect-olympus-anastasia) *(для просмотра структуры папок и JS-тестов в браузере; для запуска тестов используйте импорт файлов из репозитория ниже)*
 * **Стек:** Postman, JavaScript (Chai assertions), REST API, JSON, CSV
 
