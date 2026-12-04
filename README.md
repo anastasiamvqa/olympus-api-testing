@@ -25,7 +25,7 @@
 #### Полный сквозной прогон коллекции (Collection Runner)
 ![Полный прогон коллекции](screenshots/полный_прогон.jpg)
 
-## 🐛 [А вот и баг репорт на непройденные тесты](bug-report.md)
+[![Bug Report](https://shields.io)](bug-report.md)
 
 #### Пример успешного запроса с проверками (200 OK)
 ![Пример PUT 200 OK](screenshots/put_200OK.jpg)
