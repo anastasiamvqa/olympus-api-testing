@@ -1,0 +1,2282 @@
+{
+  "info": {
+    "_postman_id": "6a80cbd7-dc93-490b-82b6-2785222bd0ed",
+    "name": "Olympus",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "34426471",
+    "_collection_link": "https://go.postman.co/collection/34426471-6a80cbd7-dc93-490b-82b6-2785222bd0ed?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Наполнение БД персонажами - выполнять при первом запуске отдельно!",
+      "item": [
+        {
+          "name": "201 - Создать тестовых персонажей (CSV-файл) 11 итераций при первом запуске",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"name\": \"{{name}}\",\r\n    \"category\": \"{{category}}\",\r\n    \"desc\": \"{{desc}}\",\r\n    \"img\": \"{{img}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/mythology",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "mythology"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Сharacter (сквозной сценарий от регистрации до удаления)",
+      "item": [
+        {
+          "name": "201 - Регистрация нового user",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "//Кастуем  юзернэйм и пароль рандомно и уникально:\r",
+                  "const randomNum = Math.floor(Math.random() * 100000);\r",
+                  "\r",
+                  "// Скрипт сам создает эти переменные и запишет в них значения\r",
+                  "pm.environment.set(\"reg_username\", `user_${randomNum}`);\r",
+                  "pm.environment.set(\"reg_password\", `Pass_${randomNum}!`);\r",
+                  "\r",
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "//Проверим статус-код\r",
+                  "\r",
+                  "pm.test(\"Пользователь зарегистрирован\", () => {\r",
+                  "    pm.response.to.have.status(201);\r",
+                  "});\r",
+                  "\r",
+                  "//И сообщение\r",
+                  "pm.test(\"Проверка сообщения\", () => {\r",
+                  "    const jsonData = pm.response.json();\r",
+                  "\t\t pm.expect(jsonData).to.be.an(\"object\").and.not.be.empty;  //не пустой\r",
+                  "    pm.expect(jsonData.message).to.eql(\"Регистрация успешна\"); //конкретное сообщение\r",
+                  "});\r",
+                  "\r",
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"username\": \"{{reg_username}}\",\r\n  \"password\": \"{{reg_password}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "register"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "200 - Вход и получение token (рандомный user)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "//Проверим статус-код\r",
+                  "pm.test(\"Статус 200 OK\", () => {\r",
+                  "    pm.response.to.have.status(200);\r",
+                  "});\r",
+                  "\r",
+                  "// 1. Преобразуем сырой текстовый ответ сервера в понятный JSON-объект (ПАРСИМ):\r",
+                  "const jsonData = pm.response.json();\r",
+                  "\r",
+                  "//Токен поимали, он есть строка\r",
+                  "pm.test(\"Токен получен и является строкой\", () => {\r",
+                  "    pm.expect(jsonData.token).to.be.a(\"string\").and.not.be.empty;\r",
+                  "});\r",
+                  "\r",
+                  "\r",
+                  "\r",
+                  "//ЗАПИШЕМ переменную токен в переменные коллекции автоматически после получения его в процессе аунтефикации\r",
+                  "\r",
+                  "//1.\r",
+                  "\r",
+                  "// 2. Ищем в этом объекте поле с токеном. \r",
+                  "// В разных API оно может называться \"token\", \"access_token\" или \"blessing\"\r",
+                  "const myToken = jsonData.token; //token – это ключ в JSON {\"token\":\"значение}\r",
+                  "\r",
+                  "// 3. Сохраняем это значение в переменную коллекции под именем \"token\"\r",
+                  "// Теперь это значение доступно во всей  коллекции через {{token}}\r",
+                  "pm.collectionVariables.set(\"token\", myToken);\r",
+                  "\r",
+                  "// !Удобно!: Выведем сообщение в консоль, чтобы убедиться, что всё прошло успешно\r",
+                  "console.log(\"Токен получен и записан в переменуую token (в коллекции)\");\r",
+                  "\r",
+                  "//ГОТОВО.ЗАПИСАЛИ.\r",
+                  "\r",
+                  "//ЗАПИШЕМ переменную токен в переменные ОКРУЖЕНИЯ автоматически после получения его в процессе аунтефикации\r",
+                  "\r",
+                  "// 3. Сохраняем это значение в переменную окружения под именем \"token\"\r",
+                  "// Теперь это значение доступно во всей  коллекции через {{token}}\r",
+                  "pm.environment.set(\"token\", myToken);\r",
+                  "\r",
+                  "// !Удобно!: Выведем сообщение в консоль, чтобы убедиться, что всё прошло успешно\r",
+                  "console.log(\"Токен получен и записан в переменуую token (в ОКРУЖЕНИИ)\");\r",
+                  "\r",
+                  "//ГОТОВО.ЗАПИСАЛИ.\r",
+                  "\r",
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"username\": \"{{reg_username}}\",\r\n  \"password\": \"{{reg_password}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "201 - Создай мне персонажа",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "//проверим статус-код\r",
+                  "pm.test(\"Песонаж создана (201)\", () => {\r",
+                  "    pm.response.to.have.status(201);\r",
+                  "});\r",
+                  "\r",
+                  "// 1. Парсим ответ сервера в JSON\r",
+                  "const jsonData = pm.response.json();\r",
+                  "\r",
+                  "//Id есть, категория присвоена (прошлись по обязательным полям)\r",
+                  "pm.test(\"Сервер присвоил ID и сохранил категорию\", () => {\r",
+                  "    pm.expect(jsonData.id).to.not.be.undefined;\r",
+                  "    pm.expect(jsonData.category).to.eql(pm.environment.get(\"random_category\"));\r",
+                  "});\r",
+                  "\r",
+                  "\r",
+                  "//Создадим переменную в коллекции - Id\r",
+                  "\r",
+                  "//1.\r",
+                  "\r",
+                  "// 2. Достаем значение поля \"id\" (если поле вложено, например data.id, напишите jsonData.data.id)\r",
+                  "const createdId = jsonData.id;\r",
+                  "\r",
+                  "// 3. Сохраняем ID в переменную коллекции под именем \"character_id\"\r",
+                  "pm.environment.set(\"character_id\", createdId);\r",
+                  "\r",
+                  "// Выводим в консоль для проверки\r",
+                  "console.log(\"Создан персонаж с ID:\", createdId);\r",
+                  "\r",
+                  "//ГОТОВО. ЕСТЬ Id  в переменных коллекции\r",
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "//Для category используем библиотеку Lodash\r",
+                  "\r",
+                  "const _ = require('lodash');\r",
+                  "\r",
+                  "const categories = [\"gods\", \"heroes\", \"creatures\"];\r",
+                  "const randomCategory = _.sample(categories);\r",
+                  "\r",
+                  "pm.environment.set(\"random_category\", randomCategory);\r",
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"name\": \"{{$randomUserName}}\",\r\n    \"category\": \"{{random_category}}\",\r\n    \"desc\": \"{{$randomLoremWord}}\",\r\n    \"img\": \"{{$randomImageUrl}}\"\r\n}\r\n",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/mythology",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "mythology"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "200 - Покажи мне персонажа",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "//Проверим, что Персонаж находится (именно оно, ничто другое)\r",
+                  "\r",
+                  "pm.test(\"Персонаж найден\", () => {\r",
+                  "    pm.response.to.have.status(200);\r",
+                  "    const jsonData = pm.response.json();\r",
+                  "    pm.expect(jsonData.id).to.eql(pm.environment.get(\"character_id\"));\r",
+                  "});\r",
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/mythology/{{character_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "mythology",
+                "{{character_id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "200 - Апдейт персонажа целиком",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "// Апдейтим Персонаж новыми данными категории\r",
+                  "const _ = require('lodash');\r",
+                  "\r",
+                  "const categories = [\"gods\", \"heroes\", \"creatures\"];\r",
+                  "const newCategory = _.sample(categories);\r",
+                  "\r",
+                  "// Новые случайные данные через встроенные генераторы Postman\r",
+                  "const newName = pm.variables.replaceIn(\"{{$randomUserName}}\");\r",
+                  "const newDesc = pm.variables.replaceIn(\"{{$randomLoremWords}}\");\r",
+                  "const newImg = pm.variables.replaceIn(\"{{$randomImageUrl}}\");\r",
+                  "\r",
+                  "// Сохраняем всё в окружение\r",
+                  "pm.environment.set(\"upd_name\", newName);\r",
+                  "pm.environment.set(\"upd_category\", newCategory);\r",
+                  "pm.environment.set(\"upd_desc\", newDesc);\r",
+                  "pm.environment.set(\"upd_img\", newImg);"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "//Проверяем что Персонаж обновлен\r",
+                  "pm.test(\"Персонаж обновлен (200)\", () => {\r",
+                  "    pm.response.to.have.status(200);\r",
+                  "});\r",
+                  "\r",
+                  "//Все ли обновилось?\r",
+                  "pm.test(\"Все 4 поля обновились на новые значения\", () => {\r",
+                  "    const jsonData = pm.response.json();\r",
+                  "    \r",
+                  "    pm.expect(jsonData.name).to.eql(pm.environment.get(\"upd_name\"));\r",
+                  "    pm.expect(jsonData.category).to.eql(pm.environment.get(\"upd_category\"));\r",
+                  "    pm.expect(jsonData.desc).to.eql(pm.environment.get(\"upd_desc\"));\r",
+                  "    pm.expect(jsonData.img).to.eql(pm.environment.get(\"upd_img\"));\r",
+                  "});\r",
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"name\": \"{{upd_name}}\",\r\n  \"category\": \"{{upd_category}}\",\r\n  \"desc\": \"{{upd_desc}}\",\r\n  \"img\": \"{{upd_img}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/mythology/{{character_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "mythology",
+                "{{character_id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "200 - Изменить кусочек персонажа",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "//Проверим статус-код\r",
+                  "pm.test(\"Частичное обновление успешно (200)\", () => {\r",
+                  "    pm.response.to.have.status(200);\r",
+                  "});\r",
+                  "\r",
+                  "//Проверим тело ответа\r",
+                  "pm.test(\"ID не изменился, поля name и desc не пустые\", () => {\r",
+                  "    const jsonData = pm.response.json();\r",
+                  "    pm.expect(String(jsonData.id)).to.eql(String(pm.environment.get(\"character_id\")));\r",
+                  "    pm.expect(jsonData.name).to.be.a(\"string\").and.not.be.empty;\r",
+                  "    pm.expect(jsonData.desc).to.be.a(\"string\").and.not.be.empty;\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"name\": \"{{$randomUserName}}\",\r\n  \"desc\": \"{{$randomLoremSentence}}\"\r\n}\r\n",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/mythology/{{character_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "mythology",
+                "{{character_id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "204 - Уничтожить персонаж",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "//Проверим статус-код после удаления\r",
+                  "\r",
+                  "pm.test(\"Персонаж удален\", () => {\r",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);\r",
+                  "});\r",
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/mythology/{{character_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "mythology",
+                "{{character_id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "404 - Точно уничтожили?",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "//А мы точно его удалили? Статус-код не д.б. 200/204\r",
+                  "\r",
+                  "pm.test(\"Точно уничтожена\", () => {\r",
+                  "    pm.response.to.have.status(404);\r",
+                  "});\r",
+                  "\r",
+                  "pm.test(\"Сервер сообщает, что объект не найден\", () => {\r",
+                  "    const jsonData = pm.response.json();\r",
+                  "    pm.expect(jsonData.error).to.eql(\"Персонаж не найден\");\r",
+                  "});\r",
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/mythology/{{character_id}} ",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "mythology",
+                "{{character_id}} "
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Gods (божественные crud-tests)",
+      "item": [
+        {
+          "name": "200 - Список богов по возрастанию",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Статус код ответа 200 OK\", () => {\r",
+                  "    pm.response.to.have.status(200);\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/mythology?category=gods&sort=asc",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "mythology"
+              ],
+              "query": [
+                {
+                  "key": "category",
+                  "value": "gods",
+                  "description": "о, боги"
+                },
+                {
+                  "key": "sort",
+                  "value": "asc",
+                  "description": "по возрастанию"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "200 - Список богов по убыванию",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Статус код ответа 200 OK\", () => {\r",
+                  "    pm.response.to.have.status(200);\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/mythology?category=gods&sort=desc",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "mythology"
+              ],
+              "query": [
+                {
+                  "key": "category",
+                  "value": "gods",
+                  "description": "о, боги"
+                },
+                {
+                  "key": "sort",
+                  "value": "desc",
+                  "description": "по убыванию"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "201 - Создай мне бога",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "//Проверим статус-код\r",
+                  "pm.test(\"Бог создан (201)\", () => {\r",
+                  "    pm.response.to.have.status(201);\r",
+                  "});\r",
+                  "\r",
+                  "//Создадим переменную в коллекции - Id\r",
+                  "\r",
+                  "// 1. Парсим ответ сервера в JSON\r",
+                  "const jsonData = pm.response.json();\r",
+                  "\r",
+                  "// 2. Достаем значение поля \"id\" (если поле вложено, например data.id, напишите jsonData.data.id)\r",
+                  "const createdId = jsonData.id;\r",
+                  "\r",
+                  "// 3. Сохраняем ID в переменную коллекции под именем \"character_id\"\r",
+                  "pm.environment.set(\"character_id\", createdId);\r",
+                  "\r",
+                  "// Выводим в консоль для проверки\r",
+                  "console.log(\"Создан персонаж с ID:\", createdId);\r",
+                  "\r",
+                  "//ГОТОВО. ЕСТЬ Id  в переменных коллекции\r",
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "//Добавим божественные переменные, меняющиеся рандомно\r",
+                  "\r",
+                  "pm.environment.set(\"god_name\", pm.variables.replaceIn(\"{{$randomUserName}}\"));\r",
+                  "pm.environment.set(\"god_desc\", pm.variables.replaceIn(\"{{$randomLoremWords}}\"));\r",
+                  "pm.environment.set(\"god_img\", pm.variables.replaceIn(\"{{$randomImageUrl}}\"));\r",
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"name\": \"{{god_name}}\",\r\n  \"category\": \"gods\",\r\n  \"desc\": \"{{god_desc}}\",\r\n  \"img\": \"{{god_img}}\"\r\n}\r\n",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/mythology",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "mythology"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "200 - Покажи мне бога",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// По классике статус-код и соответствие того,что вернулось, тому что просили =)\r",
+                  "\r",
+                  "pm.test(\"Статус код ответа 200 OK\", () => {\r",
+                  "    pm.response.to.have.status(200);\r",
+                  "});\r",
+                  "\r",
+                  "pm.test(\"Бог найден и все поля совпадают с созданными\", () => {\r",
+                  "    const jsonData = pm.response.json();\r",
+                  "\r",
+                  "    pm.expect(String(jsonData.id)).to.eql(String(pm.environment.get(\"character_id\")));\r",
+                  "    pm.expect(jsonData.name).to.eql(pm.environment.get(\"god_name\"));\r",
+                  "    pm.expect(jsonData.category).to.eql(\"gods\");\r",
+                  "    pm.expect(jsonData.desc).to.eql(pm.environment.get(\"god_desc\"));\r",
+                  "    pm.expect(jsonData.img).to.eql(pm.environment.get(\"god_img\"));\r",
+                  "});\r",
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/mythology/{{character_id}} ",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "mythology",
+                "{{character_id}} "
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "200 - Апдейт бога целиком",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "pm.environment.set(\"upd_name\", pm.variables.replaceIn(\"{{$randomUserName}}\"));\r",
+                  "pm.environment.set(\"upd_desc\", pm.variables.replaceIn(\"{{$randomLoremWords}}\"));\r",
+                  "pm.environment.set(\"upd_img\", pm.variables.replaceIn(\"{{$randomImageUrl}}\"));\r",
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "//Статус-код и соответствие обновления данных\r",
+                  "\r",
+                  "pm.test(\"Статус код ответа 200 OK\", () => {\r",
+                  "    pm.response.to.have.status(200);\r",
+                  "});\r",
+                  "\r",
+                  "pm.test(\"Бог полностью обновлен: все поля совпадают\", () => {\r",
+                  "    const jsonData = pm.response.json();\r",
+                  "\r",
+                  "    pm.expect(jsonData.name).to.eql(pm.environment.get(\"upd_name\"));\r",
+                  "    pm.expect(jsonData.desc).to.eql(pm.environment.get(\"upd_desc\"));\r",
+                  "    pm.expect(jsonData.img).to.eql(pm.environment.get(\"upd_img\"));\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"name\": \"{{upd_name}}\",\r\n  \"category\": \"gods\",\r\n  \"desc\": \"{{upd_desc}}\",\r\n  \"img\": \"{{upd_img}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/mythology/{{character_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "mythology",
+                "{{character_id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "200 - Изменить кусочек бога =)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const _ = require('lodash');\r",
+                  "\r",
+                  "// Выбираем новую категорию, отличную от текущей (gods)\r",
+                  "const categories = [\"heroes\", \"creatures\"];\r",
+                  "pm.environment.set(\"patch_category\", _.sample(categories));\r",
+                  "\r",
+                  "// Генерируем новую ссылку на картинку\r",
+                  "pm.environment.set(\"patch_img\", pm.variables.replaceIn(\"{{$randomImageUrl}}\"));\r",
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "//Статус-код и обновление данных (+сохранение нетронутых)\r",
+                  "\r",
+                  "pm.test(\"Статус код ответа 200 OK\", () => {\r",
+                  "    pm.response.to.have.status(200);\r",
+                  "});\r",
+                  "\r",
+                  "pm.test(\"Частичное обновление: category и img изменились, name и desc не тронуты\", () => {\r",
+                  "    const jsonData = pm.response.json();\r",
+                  "\r",
+                  "    // Проверяем, что ID не изменился\r",
+                  "    pm.expect(String(jsonData.id)).to.eql(String(pm.environment.get(\"character_id\")));\r",
+                  "\r",
+                  "    // Проверяем, что обновленные поля применились\r",
+                  "    pm.expect(jsonData.category).to.eql(pm.environment.get(\"patch_category\"));\r",
+                  "    pm.expect(jsonData.img).to.eql(pm.environment.get(\"patch_img\"));\r",
+                  "\r",
+                  "    // Проверяем, что нетронутые поля остались такими же, как после PUT\r",
+                  "    pm.expect(jsonData.name).to.eql(pm.environment.get(\"upd_name\"));\r",
+                  "    pm.expect(jsonData.desc).to.eql(pm.environment.get(\"upd_desc\"));\r",
+                  "});\r",
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"category\": \"{{patch_category}}\",\r\n  \"img\": \"{{patch_img}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/mythology/{{character_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "mythology",
+                "{{character_id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "204 - Уничтожить бога",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Статус код ответа 204 No Content\", () => {\r",
+                  "    pm.response.to.have.status(204);\r",
+                  "});\r",
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/mythology/{{character_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "mythology",
+                "{{character_id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "404 - Точно уничтожили Бога?",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "//А мы точно Бога удалили? Статус-код не д.б. 200/204\r",
+                  "\r",
+                  "pm.test(\"Точно уничтожен\", () => {\r",
+                  "    pm.response.to.have.status(404);\r",
+                  "});\r",
+                  "\r",
+                  "pm.test(\"Сервер сообщает, что объект не найден\", () => {\r",
+                  "    const jsonData = pm.response.json();\r",
+                  "    pm.expect(jsonData.error).to.eql(\"Персонаж не найден\");\r",
+                  "});\r",
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/mythology/{{character_id}} ",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "mythology",
+                "{{character_id}} "
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {},
+            "exec": [
+              ""
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {},
+            "exec": [
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Filtering and Sorting (mix дефолтных id=[1; 6] и пользовательских персонажей id>31)",
+      "item": [
+        {
+          "name": "GET тест-кейсы (матрица позитивных проверок)",
+          "item": [
+            {
+              "name": "200 - sort=asc",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/mythology?sort=asc",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "mythology"
+                  ],
+                  "query": [
+                    {
+                      "key": "sort",
+                      "value": "asc"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "200 - sort=asc&category=all",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/mythology?category=all&sort=asc",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "mythology"
+                  ],
+                  "query": [
+                    {
+                      "key": "category",
+                      "value": "all"
+                    },
+                    {
+                      "key": "sort",
+                      "value": "asc"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "200 - sort=asc&category",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/mythology?category=creatures&sort=desc",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "mythology"
+                  ],
+                  "query": [
+                    {
+                      "key": "category",
+                      "value": "creatures"
+                    },
+                    {
+                      "key": "sort",
+                      "value": "desc"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "200 - sort=desc",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/mythology?sort=desc",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "mythology"
+                  ],
+                  "query": [
+                    {
+                      "key": "sort",
+                      "value": "desc"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "200 - sort=desc&category",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/mythology?category=gods&sort=desc",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "mythology"
+                  ],
+                  "query": [
+                    {
+                      "key": "category",
+                      "value": "gods"
+                    },
+                    {
+                      "key": "sort",
+                      "value": "desc"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "200 - sort=desc&category=all",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/mythology?category=all&sort=desc",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "mythology"
+                  ],
+                  "query": [
+                    {
+                      "key": "category",
+                      "value": "all"
+                    },
+                    {
+                      "key": "sort",
+                      "value": "desc"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "200 - Defolt params",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/mythology",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "mythology"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "200 - category",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/mythology?category=heroes",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "mythology"
+                  ],
+                  "query": [
+                    {
+                      "key": "category",
+                      "value": "heroes"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "200 - category=all",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/mythology?category=all",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "mythology"
+                  ],
+                  "query": [
+                    {
+                      "key": "category",
+                      "value": "all"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            }
+          ],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {},
+                "exec": [
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {},
+                "exec": [
+                  "pm.test(\"Статус-код 200 OK\", function () {\r",
+                  "    pm.response.to.have.status(200);\r",
+                  "});\r",
+                  "\r",
+                  "const jsonData = pm.response.json();\r",
+                  "\r",
+                  "pm.test(\"Ответ является непустым массивом\", function () {\r",
+                  "    pm.expect(jsonData).to.be.an(\"array\").that.is.not.empty;\r",
+                  "});\r",
+                  "\r",
+                  "pm.test(\"Проверка структуры и типов полей\", function () {\r",
+                  "    jsonData.forEach(item => {\r",
+                  "        pm.expect(item).to.have.all.keys(\"id\", \"name\", \"category\", \"desc\", \"img\");\r",
+                  "        pm.expect(item.id).to.be.a(\"number\");\r",
+                  "        pm.expect(item.name).to.be.a(\"string\");\r",
+                  "        pm.expect(item.category).to.be.a(\"string\");\r",
+                  "    });\r",
+                  "});\r",
+                  "\r",
+                  "// Проверка фильтрации по категории (игнорируем, если category не передан или равен \"all\")\r",
+                  "const categoryParam = pm.request.url.query.get(\"category\");\r",
+                  "if (categoryParam && categoryParam.toLowerCase() !== \"all\") {\r",
+                  "    pm.test(`Все элементы относятся к категории \"${categoryParam}\"`, function () {\r",
+                  "        jsonData.forEach(item => {\r",
+                  "            pm.expect(item.category).to.eql(categoryParam);\r",
+                  "        });\r",
+                  "    });\r",
+                  "} else {\r",
+                  "    pm.test(\"В выдаче присутствуют разные категории (без фильтрации)\", function () {\r",
+                  "        const categories = new Set(jsonData.map(item => item.category));\r",
+                  "        pm.expect(categories.size).to.be.above(1);\r",
+                  "    });\r",
+                  "}\r",
+                  "\r",
+                  "// Проверка алфавитной сортировки по полю name\r",
+                  "const sortParam = pm.request.url.query.get(\"sort\");\r",
+                  "if (sortParam) {\r",
+                  "    pm.test(`Алфавитная сортировка по name (${sortParam.toUpperCase()}) корректна`, function () {\r",
+                  "        const names = jsonData.map(item => item.name);\r",
+                  "        const sortedNames = [...names].sort((a, b) => a.localeCompare(b, 'ru'));\r",
+                  "        \r",
+                  "        if (sortParam.toLowerCase() === \"desc\") {\r",
+                  "            sortedNames.reverse();\r",
+                  "        }\r",
+                  "        \r",
+                  "        pm.expect(names).to.eql(sortedNames);\r",
+                  "    });\r",
+                  "}\r",
+                  ""
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {},
+            "exec": [
+              ""
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {},
+            "exec": [
+              ""
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Authorization",
+      "item": [
+        {
+          "name": "201 - Регистрация нового пользователя",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "//Кастуем  юзернэйм и пароль рандомно и уникально:\r",
+                  "const randomNum = Math.floor(Math.random() * 100000);\r",
+                  "\r",
+                  "// Скрипт сам создает эти переменные и запишет в них значения\r",
+                  "pm.environment.set(\"reg_username\", `user_${randomNum}`);\r",
+                  "pm.environment.set(\"reg_password\", `Pass_${randomNum}!`);\r",
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "//Проверим статус-код\r",
+                  "\r",
+                  "pm.test(\"Пользователь зарегистрирован\", () => {\r",
+                  "    pm.response.to.have.status(201);\r",
+                  "});\r",
+                  "\r",
+                  "//И сообщение\r",
+                  "pm.test(\"Проверка сообщения\", () => {\r",
+                  "    const jsonData = pm.response.json();\r",
+                  "\t\t pm.expect(jsonData).to.be.an(\"object\").and.not.be.empty;  //не пустой\r",
+                  "    pm.expect(jsonData.message).to.eql(\"Регистрация успешна\"); //конкретное сообщение\r",
+                  "});\r",
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"username\": \"{{reg_username}}\",\r\n  \"password\": \"{{reg_password}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "register"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "200 - Вход и получение токена",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// 1. Проверим статус-код\r",
+                  "pm.test(\"Статус 200 OK\", () => {\r",
+                  "    pm.response.to.have.status(200);\r",
+                  "});\r",
+                  "\r",
+                  "// 2. Преобразуем ответ в JSON\r",
+                  "const jsonData = pm.response.json();\r",
+                  "\r",
+                  "// 3. Ищем токен (проверяем разные названия поля на всякий случай)\r",
+                  "const myToken = jsonData.token || jsonData.access_token || jsonData.blessing;\r",
+                  "\r",
+                  "// 4. ТЕСТ: Проверяем, что токен вообще пришел от сервера\r",
+                  "pm.test(\"Токен присутствует в ответе\", () => {\r",
+                  "    pm.expect(myToken).to.not.be.undefined;\r",
+                  "    pm.expect(myToken).to.be.a(\"string\").and.not.empty;\r",
+                  "});\r",
+                  "\r",
+                  "// 5. Записываем токен в переменные (только если он есть)\r",
+                  "if (myToken) {\r",
+                  "    pm.collectionVariables.set(\"token\", myToken);\r",
+                  "    pm.environment.set(\"token\", myToken);\r",
+                  "    console.log(\"Токен получен и записан!\");\r",
+                  "} else {\r",
+                  "    console.error(\"❌ Токен не найден в ответе сервера!\");\r",
+                  "}\r",
+                  "\r",
+                  "// 6. ТЕСТ: Убеждаемся, что переменные реально записались\r",
+                  "pm.test(\"Токен успешно сохранен в переменные Postman\", () => {\r",
+                  "    // Читаем то, что только что записали\r",
+                  "    const savedToken = pm.collectionVariables.get(\"token\");\r",
+                  "    \r",
+                  "    // Проверяем, что там не пусто и это строка\r",
+                  "    pm.expect(savedToken).to.be.a(\"string\");\r",
+                  "    pm.expect(savedToken).to.not.be.empty;\r",
+                  "    \r",
+                  "    // Проверяем, что это именно тот токен, который мы получили\r",
+                  "    pm.expect(savedToken).to.eql(myToken);\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"username\": \"{{reg_username}}\",\r\n  \"password\": \"{{reg_password}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Negative (примеры негативных сценариев)",
+      "item": [
+        {
+          "name": "400 - Проверка уникальности логина (дубль при регистрации)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "//Проверим статус-код\r",
+                  "\r",
+                  "pm.test(\"Пользователь уже существует\", () => {\r",
+                  "    pm.response.to.have.status(400);\r",
+                  "});\r",
+                  "\r",
+                  "//И сообщение\r",
+                  "pm.test(\"Проверка сообщения об ошибке\", () => {\r",
+                  "    const jsonData = pm.response.json();\r",
+                  "\t\t pm.expect(jsonData).to.be.an(\"object\").and.not.be.empty;  //не пустой\r",
+                  "    pm.expect(jsonData.error).to.eql(\"Пользователь уже существует или ошибка БД\"); //конкретное сообщение\r",
+                  "});\r",
+                  "\r",
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"username\": \"{{reg_username}}\",\r\n  \"password\": \"456\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "register"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "401 - Неверный пароль существующего пользователя",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "//Проверим статус-код\r",
+                  "\r",
+                  "pm.test(\"Пользователь уже существует\", () => {\r",
+                  "    pm.response.to.have.status(401);\r",
+                  "});\r",
+                  "\r",
+                  "//И сообщение\r",
+                  "pm.test(\"Проверка сообщения об ошибке\", () => {\r",
+                  "    const jsonData = pm.response.json();\r",
+                  "\t\t pm.expect(jsonData).to.be.an(\"object\").and.not.be.empty;  //не пустой\r",
+                  "    pm.expect(jsonData.error).to.eql(\"Неверные данные\"); //конкретное сообщение\r",
+                  "});\r",
+                  "\r",
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"username\": \"{{reg_username}}\",\r\n  \"password\": \"какой-то пароль 654\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "400 - Не передано обязательное поле при создании персонажа",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "//Проверим статус-код\r",
+                  "\r",
+                  "pm.test(\"Обязательное поле name забыли\", () => {\r",
+                  "    pm.response.to.have.status(400);\r",
+                  "});\r",
+                  "\r",
+                  "//И сообщение\r",
+                  "pm.test(\"Проверка сообщения об ошибке\", () => {\r",
+                  "    const jsonData = pm.response.json();\r",
+                  "\t\t pm.expect(jsonData).to.be.an(\"object\").and.not.be.empty;  //не пустой\r",
+                  "    pm.expect(jsonData.error).to.eql(\"Поля name и category обязательны.\"); //конкретное сообщение\r",
+                  "});\r",
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "//Для category используем библиотеку Lodash\r",
+                  "\r",
+                  "const _ = require('lodash');\r",
+                  "\r",
+                  "const categories = [\"gods\", \"heroes\", \"creatures\"];\r",
+                  "const randomCategory = _.sample(categories);\r",
+                  "\r",
+                  "pm.environment.set(\"random_category\", randomCategory);\r",
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"category\": \"{{random_category}}\",\r\n    \"desc\": \"{{$randomLoremWord}}\",\r\n    \"img\": \"{{$randomImageUrl}}\"\r\n}\r\n",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/mythology",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "mythology"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "401 - Нет токена в заголовке",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "//Проверим статус-код\r",
+                  "\r",
+                  "pm.test(\"Нет токена в заголовке\", () => {\r",
+                  "    pm.response.to.have.status(401);\r",
+                  "});\r",
+                  "\r",
+                  "//И сообщение\r",
+                  "pm.test(\"Проверка сообщения об ошибке\", () => {\r",
+                  "    const jsonData = pm.response.json();\r",
+                  "\t\t pm.expect(jsonData).to.be.an(\"object\").and.not.be.empty;  //не пустой\r",
+                  "    pm.expect(jsonData.error).to.eql(\"Доступ запрещен. Нужен токен.\"); //конкретное сообщение\r",
+                  "});\r",
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "//Для category используем библиотеку Lodash\r",
+                  "\r",
+                  "const _ = require('lodash');\r",
+                  "\r",
+                  "const categories = [\"gods\", \"heroes\", \"creatures\"];\r",
+                  "const randomCategory = _.sample(categories);\r",
+                  "\r",
+                  "pm.environment.set(\"random_category\", randomCategory);\r",
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"name\": \"{{$randomUserName}}\",\r\n    \"category\": \"{{random_category}}\",\r\n    \"desc\": \"{{$randomLoremWord}}\",\r\n    \"img\": \"{{$randomImageUrl}}\"\r\n}\r\n",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/mythology",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "mythology"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "401 - Апдейт сущности целиком Copy",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "// Апдейтим Сущность новыми данными категории\r",
+                  "const _ = require('lodash');\r",
+                  "\r",
+                  "const categories = [\"gods\", \"heroes\", \"creatures\"];\r",
+                  "const newCategory = _.sample(categories);\r",
+                  "\r",
+                  "// Новые случайные данные через встроенные генераторы Postman\r",
+                  "const newName = pm.variables.replaceIn(\"{{$randomUserName}}\");\r",
+                  "const newDesc = pm.variables.replaceIn(\"{{$randomLoremWords}}\");\r",
+                  "const newImg = pm.variables.replaceIn(\"{{$randomImageUrl}}\");\r",
+                  "\r",
+                  "// Сохраняем всё в окружение\r",
+                  "pm.environment.set(\"upd_name\", newName);\r",
+                  "pm.environment.set(\"upd_category\", newCategory);\r",
+                  "pm.environment.set(\"upd_desc\", newDesc);\r",
+                  "pm.environment.set(\"upd_img\", newImg);"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "//Проверим статус-код\r",
+                  "\r",
+                  "pm.test(\"Меняем дефолтную сущность\", () => {\r",
+                  "    pm.response.to.have.status(401);\r",
+                  "});\r",
+                  "\r",
+                  "//И сообщение\r",
+                  "pm.test(\"Проверка сообщения об ошибке\", () => {\r",
+                  "    const jsonData = pm.response.json();\r",
+                  "\t\t pm.expect(jsonData).to.be.an(\"object\").and.not.be.empty;  //не пустой\r",
+                  "    pm.expect(jsonData.error).to.eql(\"Доступ запрещен. Нужен токен.\"); //конкретное сообщение\r",
+                  "});\r",
+                  "\r",
+                  "//Неточность в документации Свагер (PUT)"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"name\": \"Настя\",\r\n  \"category\": \"heroes\",\r\n  \"desc\": \"Попытка изменить дефолт\",\r\n  \"img\": \"{{upd_img}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/mythology/2",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "mythology",
+                "2"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "404 - Поиск несуществующего персонажа",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "//Проверим статус-код\r",
+                  "\r",
+                  "pm.test(\"Нет токена в заголовке\", () => {\r",
+                  "    pm.response.to.have.status(404);\r",
+                  "});\r",
+                  "\r",
+                  "//И сообщение\r",
+                  "pm.test(\"Проверка сообщения об ошибке\", () => {\r",
+                  "    const jsonData = pm.response.json();\r",
+                  "\t\t pm.expect(jsonData).to.be.an(\"object\").and.not.be.empty;  //не пустой\r",
+                  "    pm.expect(jsonData.error).to.eql(\"Персонаж не найден\"); //конкретное сообщение\r",
+                  "});\r",
+                  "\r",
+                  "\r",
+                  "\r",
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "// Генерируем огромное случайное число (от 10 000 000 до 20 000 000)\r",
+                  "const randomId = Math.floor(Math.random() * 10000000) + 10000000;\r",
+                  "\r",
+                  "// Записываем его в переменную окружения\r",
+                  "pm.environment.set(\"non_existent_id\", randomId);\r",
+                  "console.log(\"Тестируем несуществующий ID: \" + randomId);"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "file",
+              "file": {}
+            },
+            "url": {
+              "raw": "{{base_url}}/mythology/999999",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "mythology",
+                "999999"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "405 - Ошибка метода для адреса с Id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "//Проверим статус-код\r",
+                  "\r",
+                  "pm.test(\"Ошибка метода для адреса с Id\", () => {\r",
+                  "    pm.response.to.have.status(405);\r",
+                  "});\r",
+                  "\r",
+                  "//И сообщение\r",
+                  "pm.test(\"Проверка сообщения об ошибке\", () => {\r",
+                  "    const jsonData = pm.response.json();\r",
+                  "\t\t pm.expect(jsonData).to.be.an(\"object\").and.not.be.empty;  //не пустой\r",
+                  "    pm.expect(jsonData.error).to.eql(\"Метод POST не поддерживается. Используйте GET, PUT, PATCH или DELETE.\"); //конкретное сообщение\r",
+                  "});\r",
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"name\": \"{{$randomUserName}}\",\r\n    \"category\": \"{{random_category}}\",\r\n    \"desc\": \"{{$randomLoremWord}}\",\r\n    \"img\": \"{{$randomImageUrl}}\"\r\n}\r\n",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/mythology/33",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "mythology",
+                "33"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "400 - Id не положительное целое число",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "//Проверим статус-код\r",
+                  "\r",
+                  "pm.test(\"ID не положительное целое число\", () => {\r",
+                  "    pm.response.to.have.status(400);\r",
+                  "});\r",
+                  "\r",
+                  "//И сообщение\r",
+                  "pm.test(\"Проверка сообщения об ошибке\", () => {\r",
+                  "    const jsonData = pm.response.json();\r",
+                  "\t\t pm.expect(jsonData).to.be.an(\"object\").and.not.be.empty;  //не пустой\r",
+                  "    pm.expect(jsonData.error).to.eql(\"ID должен быть положительным целым числом.\"); //конкретное сообщение\r",
+                  "});\r",
+                  "\r",
+                  "\r",
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/mythology/-{{character_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "mythology",
+                "-{{character_id}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Дополнительно: тренировочные запросы, ручные параметры",
+      "item": [
+        {
+          "name": "201 - Создай мне существо",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "//Создадим переменную в коллекции - Id\r",
+                  "\r",
+                  "// 1. Парсим ответ сервера в JSON\r",
+                  "const jsonData = pm.response.json();\r",
+                  "\r",
+                  "// 2. Достаем значение поля \"id\" (если поле вложено, например data.id, напишите jsonData.data.id)\r",
+                  "const createdId = jsonData.id;\r",
+                  "\r",
+                  "// 3. Сохраняем ID в переменную коллекции под именем \"character_id\"\r",
+                  "pm.environment.set(\"character_id\", createdId);\r",
+                  "\r",
+                  "// Выводим в консоль для проверки\r",
+                  "console.log(\"Создан персонаж с ID:\", createdId);\r",
+                  "\r",
+                  "//ГОТОВО. ЕСТЬ Id  в переменных коллекции\r",
+                  "//\r",
+                  "//\r",
+                  "//\r",
+                  "//ТЕСТЫ:\r",
+                  "pm.test(\"Статус ответа должен быть 201\", function () {\r",
+                  "    pm.response.to.have.status(201);\r",
+                  "});\r",
+                  "\r",
+                  "// Возьми ответ и преврати его в понятный объект jsonData\r",
+                  "//const jsonData = pm.response.json(); \r",
+                  "\r",
+                  "pm.test(\"Проверяем тело\", function () {\r",
+                  "    const jsonData = pm.response.json();\r",
+                  "    pm.expect(jsonData.name).to.eql(\"Существо странное какое-то\"); // С новой строки каждый новый ключ\r",
+                  "    pm.expect(jsonData.category).to.eql(\"Creatures\"); \r",
+                  "    pm.expect(jsonData.desc).to.eql(\"ой, все\"); \r",
+                  "    pm.expect(jsonData.img).to.eql(\"https://images.unsplash.ru/photo-1503152394-c57\");\r",
+                  "    });\r",
+                  "\r",
+                  "\r",
+                  "// 1. Проверяем, что заголовок Authorization вообще есть в запросе\r",
+                  "pm.test(\"Request has Authorization header\", function () {\r",
+                  "    pm.expect(pm.request.headers.has(\"Authorization\")).to.be.true;\r",
+                  "});\r",
+                  "\r",
+                  "// 2. Извлекаем значение заголовка и проверяем формат\r",
+                  "pm.test(\"Authorization header format is Bearer <token>\", function () {\r",
+                  "    const authHeader = pm.request.headers.get(\"Authorization\");\r",
+                  "    \r",
+                  "    // Проверяем, что начинается с \"Bearer \"\r",
+                  "    pm.expect(authHeader).to.include(\"Bearer \");\r",
+                  "    \r",
+                  "    // Проверяем, что токен в заголовке совпадает с тем, что мы сохранили ранее\r",
+                  "    const savedToken = pm.environment.get(\"token\");\r",
+                  "    \r",
+                  "    // Собираем ожидаемое значение заголовка\r",
+                  "    const expectedHeader = `Bearer ${savedToken}`;\r",
+                  "    \r",
+                  "    pm.expect(authHeader).to.eql(expectedHeader);\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"name\": \"Существо странное какое-то\",\r\n  \"category\": \"Creatures\",\r\n  \"desc\": \"ой, все\",\r\n  \"img\": \"https://images.unsplash.ru/photo-1503152394-c57\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/mythology",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "mythology"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "201 - Создай мне бога с тайным кодом (Vault)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  ""
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{vault:token_v}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"name\": \"Максим\",\r\n  \"category\": \"gods\",\r\n  \"desc\": \"Чу2до\",\r\n  \"img\": \"https://images.unsplash.ru/photo-1503152394-c571994fd383\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/mythology",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "mythology"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          ""
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          "//1)Ответ не 5xx (сервер не упал)\r",
+          "pm.test(\"Status code is not 5xx\", function () {\r",
+          "    pm.expect(pm.response.code, `Server error: ${pm.response.code}`).to.be.below(500);\r",
+          "});\r",
+          "\r",
+          "// 2) Время ответа в разумных пределах\r",
+          "pm.test(\"Response time is less than 1000ms\", function () {\r",
+          "    pm.expect(pm.response.responseTime).to.be.below(1000);\r",
+          "});\r",
+          "\r",
+          "// 3.)Если сервер вернул тело — оно должно быть JSON (для этого API)\r",
+          "pm.test(\"Response body is JSON (if present)\", function () {\r",
+          "    const body = pm.response.text();\r",
+          "    if (body && body.trim().length > 0) {\r",
+          "        pm.expect(pm.response.headers.get(\"Content-Type\") || \"\").to.include(\"application/json\");\r",
+          "    }\r",
+          "});"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "https://api.qasandbox.org/api"
+    },
+    {
+      "key": "user_name",
+      "value": "Аnastasia"
+    },
+    {
+      "key": "password",
+      "value": "123"
+    },
+    {
+      "key": "token",
+      "value": ""
+    }
+  ]
+}
