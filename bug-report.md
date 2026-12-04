@@ -13,7 +13,7 @@
 ### Окружение 
 * **Инструменты:** Postman v11 (Collection Runner), Swagger UI
 * **Base URL:** `https://qasandbox.org`
-* **Метод и эндпоинт:** `GET /mythology`
+* **Метод и эндпоинт:** `GET/mythology`
 
 ---
 
